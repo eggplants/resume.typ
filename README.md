@@ -7,6 +7,9 @@
 
 ---
 
+> [!NOTE]
+> 以下の記述は、テンプレートからのリポジトリ作成後適宜削除してください。
+
 [![ci](https://github.com/eggplants/resume.typ/actions/workflows/ci.yml/badge.svg)](https://github.com/eggplants/resume.typ/actions/workflows/ci.yml)
 
 [Typst](https://typst.app/) で職務経歴書と履歴書を書くテンプレートです。
@@ -37,13 +40,13 @@
 
 応募先を増減させたときは、`.github/workflows/ci.yml` の `upload-N` ステップも合わせて変更してください。
 
-## サンプルの内容
+## 初期値
 
-入っている書類は、1904年9月の[野口英世](https://ja.wikipedia.org/wiki/%E9%87%8E%E5%8F%A3%E8%8B%B1%E4%B8%96)がロックフェラー医学研究所に応募するという設定で書いた架空のものです。
+1904年9月の[野口英世](https://ja.wikipedia.org/wiki/%E9%87%8E%E5%8F%A3%E8%8B%B1%E4%B8%96)がロックフェラー医学研究所に応募するという設定で書いた架空の内容です。
 
 志望動機と自己PRの文章、住所、電話番号、メールアドレスは創作です。
 
-[`photo.png`](./photo.png) は写真の位置を示すための画像です。
+[`photo.png`](./photo.png) は仮置きの画像です。
 
 ## ライセンス
 
