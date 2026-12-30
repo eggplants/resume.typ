@@ -1,0 +1,117 @@
+[settings]
+minimum_release_age = "7d"
+
+[tools]
+actionlint = "1.7.12"
+rumdl = "0.4.3"
+tombi = "1.12.2"
+typst = "0.15.1"
+# typstyle has no build for Termux (android)
+typstyle = { version = "0.15.4", os = ["linux", "macos", "windows"] }
+
+[env]
+TYPST_PACKAGE_PATH = "{{config_root}}/packages"
+
+[tasks.init]
+description = "Install the git pre-commit hook"
+run = "mise generate git-pre-commit --write --task pre-commit"
+
+[tasks.build]
+description = "Compile typ into pdf"
+run = """
+set -e
+typst compile cv.ja.typ
+typst compile cv.en.typ
+typst compile resume.ja.typ
+for f in motivation/*.ja.typ; do
+  [ -e "$f" ] || continue
+  t=$(basename "$f" .ja.typ)
+  [ "$t" = general ] && continue
+  typst compile --input target="$t" cv.ja.typ "cv.ja.$t.pdf"
+  typst compile --input target="$t" resume.ja.typ "resume.ja.$t.pdf"
+done
+for f in motivation/*.en.typ; do
+  [ -e "$f" ] || continue
+  t=$(basename "$f" .en.typ)
+  typst compile --input target="$t" cv.en.typ "cv.en.$t.pdf"
+done
+"""
+
+[tasks.watch]
+description = "Recompile typ on every change"
+depends = ["watch:*"]
+
+[tasks."watch:cv-ja"]
+description = "Recompile cv.ja.typ on every change, with the motivation for [target] if given"
+usage = 'arg "[target]" help="Name of a file in motivation/ without .ja.typ"'
+run = 'typst watch --input target="${usage_target:-}" cv.ja.typ "cv.ja${usage_target:+.$usage_target}.pdf"'
+
+[tasks."watch:cv-en"]
+description = "Recompile cv.en.typ on every change, with the motivation for [target] if given"
+usage = 'arg "[target]" help="Name of a file in motivation/ without .en.typ"'
+run = 'typst watch --input target="${usage_target:-}" cv.en.typ "cv.en${usage_target:+.$usage_target}.pdf"'
+
+[tasks."watch:resume-ja"]
+description = "Recompile resume.ja.typ on every change, with the motivation for [target] (default: general)"
+usage = 'arg "[target]" help="Name of a file in motivation/ without .ja.typ"'
+run = 'typst watch --input target="${usage_target:-general}" resume.ja.typ "resume.ja${usage_target:+.$usage_target}.pdf"'
+
+[tasks.fmt]
+description = "Format Typst, Markdown and TOML"
+alias = "format"
+depends = ["fmt:*"]
+
+[tasks."fmt:typ"]
+description = "Format Typst with typstyle"
+run = "typstyle -i *.typ motivation/*.typ"
+
+[tasks."fmt:md"]
+description = "Format Markdown with rumdl"
+run = "rumdl fmt ."
+
+[tasks."fmt:toml"]
+description = "Format TOML with tombi"
+run = '''
+# tombi cannot resolve schemastore.org on Termux, so the schemas are left out there
+[ "$(uname -o)" = Android ] && offline=--offline
+tombi format ${offline:-}
+'''
+
+[tasks.lint]
+description = "Lint Typst, Markdown, TOML and the GitHub Actions workflows"
+depends = ["lint:*"]
+
+[tasks."lint:typ"]
+description = "Check Typst formatting with typstyle"
+run = '''
+if ! command -v typstyle >/dev/null; then
+  echo "lint:typ: typstyle is not installed on this platform, skipped (CI checks it)" >&2
+  exit 0
+fi
+typstyle --check *.typ motivation/*.typ
+'''
+
+[tasks."lint:md"]
+description = "Lint Markdown with rumdl"
+run = "rumdl check ."
+
+[tasks."lint:toml"]
+description = "Check TOML formatting and lint against the mise schema with tombi"
+run = '''
+# tombi cannot resolve schemastore.org on Termux, so the schemas are left out there
+[ "$(uname -o)" = Android ] && offline=--offline
+tombi format ${offline:-} --check
+tombi lint ${offline:-} --error-on-warnings
+'''
+
+[tasks."lint:actions"]
+description = "Lint the GitHub Actions workflows with actionlint"
+run = "actionlint .github/workflows/*.yml"
+
+[tasks.pre-commit]
+description = "Run before every commit (git hook)"
+depends = ["lint"]
+
+[tasks.ci]
+description = "Lint, then compile every PDF (what CI runs)"
+run = ["mise run lint", "mise run build"]

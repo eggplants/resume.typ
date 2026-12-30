@@ -1,0 +1,4 @@
+[global]
+# MD013: Japanese paragraphs and the table stay on one line
+# MD057: README.md links to the PDFs, which exist only after `mise run build`
+disable = ["MD013", "MD057"]

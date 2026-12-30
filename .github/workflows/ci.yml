@@ -1,0 +1,104 @@
+name: ci
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    # a push to any other branch is checked by its pull request
+    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Typst only warns about a font it cannot find, and the PDF comes out in a fallback
+      - name: Install the fonts the documents name
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - run: mise run ci
+      - name: Add the date, branch and commit to the PDF names
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # a branch name may hold characters an artifact name may not, such as /
+          suffix="$(TZ=Asia/Tokyo date +%F)-${BRANCH//[^A-Za-z0-9._-]/-}-${SHA::7}"
+          for f in *.pdf; do
+            mv "$f" "${f%.pdf}-$suffix.pdf"
+          done
+          echo "SUFFIX=$suffix" >> "$GITHUB_ENV"
+      # an artifact that is not zipped holds one file and takes its name, so each PDF has its own step
+      - id: upload-1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: cv.ja-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: cv.en-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: cv.en.general-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: cv.en.rockefeller-institute-assistant-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: resume.ja-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: resume.ja.rockefeller-institute-assistant-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: cv.ja.rockefeller-institute-assistant-${{ env.SUFFIX }}.pdf
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - name: Fail if a PDF has no upload step
+        env:
+          UPLOADED: ${{ join(steps.*.outputs.artifact-id, ' ') }}
+        run: |
+          pdfs=(*.pdf)
+          uploaded=$(wc -w <<< "$UPLOADED")
+          if [ "${#pdfs[@]}" -ne "$uploaded" ]; then
+            echo "::error::${#pdfs[@]} PDFs were built but $uploaded were uploaded; add an upload step for each new PDF"
+            printf '%s\n' "${pdfs[@]}"
+            exit 1
+          fi
