@@ -22,7 +22,7 @@
 1. [`Use this template`](https://github.com/new?template_name=resume.typ&template_owner=eggplants) からリポジトリ作成
 1. `mise install && mise run init`
 1. `cv.ja.typ` / `cv.en.typ` / `resume.ja.typ` / `photo.png` を自分の内容に書き換える
-1. `mise run build`
+1. 手元で `mise run build` するかコミットして Push → Workflow Artifact で PDF を確認
 
 ## 志望動機
 
